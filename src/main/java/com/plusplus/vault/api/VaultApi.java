@@ -26,4 +26,12 @@ public interface VaultApi {
     String format(String currency, BigDecimal amount);
 
     CompletableFuture<List<UUID>> top(String currency);
+
+    CompletableFuture<BigDecimal> total(String currency);
+
+    UUID find(String name);
+
+    int decimals(String currency);
+
+    BigDecimal starting(String currency);
 }

@@ -14,6 +14,7 @@ import java.util.concurrent.CompletableFuture;
 import java.util.concurrent.ConcurrentHashMap;
 import java.util.concurrent.Executor;
 import java.util.concurrent.TimeUnit;
+import java.util.function.BiConsumer;
 
 public final class Baltop {
 
@@ -31,27 +32,28 @@ public final class Baltop {
     }
 
     public CompletableFuture<List<Rank>> top(int currency) {
+        return ranking(currency).thenApply(board -> board.ranks);
+    }
+
+    public CompletableFuture<BigDecimal> total(int currency) {
+        return ranking(currency).thenApply(board -> board.total);
+    }
+
+    private CompletableFuture<Board> ranking(int currency) {
         return rankings.compute(currency, (id, ranking) -> ranking != null && ranking.usable()
-                ? ranking : new Ranking(CompletableFuture.supplyAsync(() -> rank(id), async))).ranks;
+                ? ranking : new Ranking(CompletableFuture.supplyAsync(() -> rank(id), async))).board;
     }
 
     public void clear() {
         rankings.clear();
     }
 
-    private List<Rank> rank(int currency) {
-        PriorityQueue<Rank> heap = new PriorityQueue<>(SIZE + 1, RICHER);
-        ledger.forEachBalance(currency, (player, balance) -> {
-            if (heap.size() < SIZE) {
-                heap.add(new Rank(player, balance));
-            } else if (heap.peek().balance.compareTo(balance) < 0) {
-                heap.poll();
-                heap.add(new Rank(player, balance));
-            }
-        });
-        List<Rank> ranks = new ArrayList<>(heap);
+    private Board rank(int currency) {
+        Tally tally = new Tally();
+        ledger.forEachBalance(currency, tally);
+        List<Rank> ranks = new ArrayList<>(tally.heap);
         ranks.sort(RICHER.reversed());
-        return Collections.unmodifiableList(ranks);
+        return new Board(Collections.unmodifiableList(ranks), tally.total);
     }
 
     public static final class Rank {
@@ -82,17 +84,45 @@ public final class Baltop {
         }
     }
 
+    private static final class Tally implements BiConsumer<UUID, BigDecimal> {
+
+        final PriorityQueue<Rank> heap = new PriorityQueue<>(SIZE + 1, RICHER);
+        BigDecimal total = BigDecimal.ZERO;
+
+        @Override
+        public void accept(UUID player, BigDecimal balance) {
+            total = total.add(balance);
+            if (heap.size() < SIZE) {
+                heap.add(new Rank(player, balance));
+            } else if (heap.peek().balance.compareTo(balance) < 0) {
+                heap.poll();
+                heap.add(new Rank(player, balance));
+            }
+        }
+    }
+
+    private static final class Board {
+
+        final List<Rank> ranks;
+        final BigDecimal total;
+
+        Board(List<Rank> ranks, BigDecimal total) {
+            this.ranks = ranks;
+            this.total = total;
+        }
+    }
+
     private static final class Ranking {
 
         final long made = System.nanoTime();
-        final CompletableFuture<List<Rank>> ranks;
+        final CompletableFuture<Board> board;
 
-        Ranking(CompletableFuture<List<Rank>> ranks) {
-            this.ranks = ranks;
+        Ranking(CompletableFuture<Board> board) {
+            this.board = board;
         }
 
         boolean usable() {
-            return !ranks.isCompletedExceptionally() && System.nanoTime() - made < FRESH;
+            return !board.isCompletedExceptionally() && System.nanoTime() - made < FRESH;
         }
     }
 }

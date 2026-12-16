@@ -15,6 +15,7 @@ import org.bukkit.event.HandlerList;
 import org.bukkit.event.Listener;
 import org.bukkit.event.player.PlayerJoinEvent;
 import org.bukkit.event.server.PluginDisableEvent;
+import org.bukkit.plugin.Plugin;
 import org.bukkit.plugin.ServicePriority;
 import org.bukkit.scheduler.BukkitTask;
 
@@ -66,14 +67,11 @@ final class Hook implements Listener {
     }
 
     private void start(PlusPlusApi api, Server server) {
-        Commands commands = new Commands(plugin, bank);
-        api.command(plugin, "balance", commands, "bal", "money").setUsage("/balance [player] [currency]");
-        api.command(plugin, "pay", commands).setUsage("/pay <player> <amount> [currency]");
-        api.command(plugin, "baltop", commands, "balancetop").setUsage("/baltop [currency] [page]");
-        Command eco = api.command(plugin, "eco", commands, "economy");
-        eco.setUsage("/eco <give|take|set> <player> <amount> [currency]");
-        eco.setPermission("vault.eco");
-
+        server.getScheduler().runTask(plugin, () -> {
+            if (!closed && !economyInstalled(server)) {
+                commands(api);
+            }
+        });
         api.bus().on(plugin, "plusplus:reload", String.class, target -> {
             if (!closed && (target.isEmpty() || target.equalsIgnoreCase(plugin.getName()))) {
                 loadCurrencies();
@@ -85,6 +83,22 @@ final class Hook implements Listener {
         }
         server.getServicesManager().register(Economy.class, economy, plugin, ServicePriority.Highest);
         server.getServicesManager().register(VaultApi.class, bank, plugin, ServicePriority.Normal);
+    }
+
+    private void commands(PlusPlusApi api) {
+        Commands commands = new Commands(plugin, bank);
+        api.command(plugin, "balance", commands, "bal", "money").setUsage("/balance [player] [currency]");
+        api.command(plugin, "pay", commands).setUsage("/pay <player> <amount> [currency]");
+        api.command(plugin, "baltop", commands, "balancetop").setUsage("/baltop [currency] [page]");
+        Command eco = api.command(plugin, "eco", commands, "economy");
+        eco.setUsage("/eco <give|take|set> <player> <amount> [currency]");
+        eco.setPermission("vault.eco");
+    }
+
+    static boolean economyInstalled(Server server) {
+        Plugin economy = server.getPluginManager().getPlugin("Economy");
+        return economy != null && economy.getDescription().getAuthors().contains("PlusPlus")
+                && !server.getServicesManager().getRegistrations(economy).isEmpty();
     }
 
     void close() {

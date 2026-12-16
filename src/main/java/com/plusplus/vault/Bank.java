@@ -60,6 +60,7 @@ public final class Bank implements VaultApi {
         open = false;
     }
 
+    @Override
     public UUID find(String name) {
         return ledger.player(name);
     }
@@ -101,12 +102,11 @@ public final class Bank implements VaultApi {
     }
 
     public CompletableFuture<List<Baltop.Rank>> top(Currency currency) {
-        if (!open) {
-            CompletableFuture<List<Baltop.Rank>> closed = new CompletableFuture<>();
-            closed.completeExceptionally(new IllegalStateException("Vault is closed"));
-            return closed;
-        }
-        return baltop.top(currency.id());
+        return open ? baltop.top(currency.id()) : closed();
+    }
+
+    public CompletableFuture<BigDecimal> total(Currency currency) {
+        return open ? baltop.total(currency.id()) : closed();
     }
 
     @Override
@@ -159,6 +159,21 @@ public final class Bank implements VaultApi {
     }
 
     @Override
+    public CompletableFuture<BigDecimal> total(String currency) {
+        return total(require(currency));
+    }
+
+    @Override
+    public int decimals(String currency) {
+        return require(currency).decimals();
+    }
+
+    @Override
+    public BigDecimal starting(String currency) {
+        return require(currency).start();
+    }
+
+    @Override
     public CompletableFuture<List<UUID>> top(String currency) {
         return top(require(currency)).thenApply(ranks -> {
             List<UUID> players = new ArrayList<>(ranks.size());
@@ -171,6 +186,12 @@ public final class Bank implements VaultApi {
 
     static boolean reasonable(BigDecimal amount) {
         return amount.scale() <= DIGITS && amount.precision() - amount.scale() <= DIGITS;
+    }
+
+    private static <T> CompletableFuture<T> closed() {
+        CompletableFuture<T> closed = new CompletableFuture<>();
+        closed.completeExceptionally(new IllegalStateException("Vault is closed"));
+        return closed;
     }
 
     private Currency require(String name) {
