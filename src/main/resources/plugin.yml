@@ -1,0 +1,9 @@
+name: Vault
+version: ${project.version}
+main: com.plusplus.vault.VaultPlugin
+author: PlusPlus
+api-version: 1.16
+softdepend: [PlusPlus]
+permissions:
+  vault.eco:
+    default: op
