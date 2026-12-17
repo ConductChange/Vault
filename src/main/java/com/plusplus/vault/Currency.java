@@ -13,7 +13,8 @@ public final class Currency {
     private final int decimals;
     private final BigDecimal start;
 
-    public Currency(int id, String name, String singular, String plural, String symbol, int decimals, BigDecimal start) {
+    public Currency(int id, String name, String singular, String plural, String symbol, int decimals,
+                    BigDecimal start) {
         this.id = id;
         this.name = name;
         this.singular = singular;

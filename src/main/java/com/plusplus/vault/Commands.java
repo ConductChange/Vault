@@ -66,7 +66,8 @@ final class Commands implements TabExecutor {
         }
         UUID target = player(sender, args[0]);
         if (target != null) {
-            sender.sendMessage(ChatColor.GREEN + name(args[0]) + " has " + currency.format(bank.balance(target, currency)));
+            String balance = currency.format(bank.balance(target, currency));
+            sender.sendMessage(ChatColor.GREEN + name(args[0]) + " has " + balance);
         }
         return true;
     }
@@ -126,10 +127,12 @@ final class Commands implements TabExecutor {
         } else if (action.equals("set")) {
             bank.set(target, currency, amount);
         } else if (!bank.withdraw(target, currency, amount)) {
-            sender.sendMessage(ChatColor.RED + name(args[1]) + " only has " + currency.format(bank.balance(target, currency)));
+            String balance = currency.format(bank.balance(target, currency));
+            sender.sendMessage(ChatColor.RED + name(args[1]) + " only has " + balance);
             return true;
         }
-        sender.sendMessage(ChatColor.GREEN + name(args[1]) + " now has " + currency.format(bank.balance(target, currency)));
+        String balance = currency.format(bank.balance(target, currency));
+        sender.sendMessage(ChatColor.GREEN + name(args[1]) + " now has " + balance);
         return true;
     }
 
@@ -160,7 +163,8 @@ final class Commands implements TabExecutor {
                 }
             }
             server.getScheduler().runTask(plugin, () -> {
-                sender.sendMessage(ChatColor.GOLD + "Top " + currency.plural() + " (" + Math.min(shown, pages) + "/" + pages + ")");
+                String progress = Math.min(shown, pages) + "/" + pages;
+                sender.sendMessage(ChatColor.GOLD + "Top " + currency.plural() + " (" + progress + ")");
                 for (int i = 0; i < rows.size(); i++) {
                     Baltop.Rank rank = rows.get(i);
                     sender.sendMessage(ChatColor.GRAY + "" + (from + i + 1) + ". " + ChatColor.WHITE + rank.name()

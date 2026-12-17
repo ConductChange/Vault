@@ -103,7 +103,9 @@ public final class Ledger {
 
     public synchronized boolean holds(UUID player) {
         for (Column column : columns) {
-            if (column != null && column.table.contains(player.getMostSignificantBits(), player.getLeastSignificantBits())) {
+            long hi = player.getMostSignificantBits();
+            long lo = player.getLeastSignificantBits();
+            if (column != null && column.table.contains(hi, lo)) {
                 return true;
             }
         }
@@ -142,7 +144,8 @@ public final class Ledger {
             decimals = columns.get(id).decimals;
         }
         copy.forEach((hi, lo, value, big) ->
-                action.accept(new UUID(hi, lo), new BigDecimal(big != null ? big : BigInteger.valueOf(value), decimals)));
+                action.accept(new UUID(hi, lo),
+                        new BigDecimal(big != null ? big : BigInteger.valueOf(value), decimals)));
     }
 
     synchronized byte[] drain() {
@@ -269,7 +272,10 @@ public final class Ledger {
         }
 
         BigInteger units(UUID player) {
-            return has(player) ? table.get(player.getMostSignificantBits(), player.getLeastSignificantBits()) : units(start);
+            if (!has(player)) {
+                return units(start);
+            }
+            return table.get(player.getMostSignificantBits(), player.getLeastSignificantBits());
         }
 
         BigInteger units(BigDecimal amount) {
