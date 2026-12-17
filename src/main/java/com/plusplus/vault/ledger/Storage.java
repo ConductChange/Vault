@@ -155,7 +155,8 @@ public final class Storage {
             future.get(30, TimeUnit.SECONDS);
         } catch (InterruptedException e) {
             Thread.currentThread().interrupt();
-        } catch (ExecutionException ignored) {
+        } catch (ExecutionException e) {
+            logger.warning("The last save of balances failed, it will be retried");
         } catch (TimeoutException e) {
             logger.severe("Gave up waiting for balances to save");
         }

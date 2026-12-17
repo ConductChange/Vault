@@ -229,18 +229,23 @@ final class Commands implements TabExecutor {
     }
 
     private static BigDecimal amount(CommandSender sender, String text, Currency currency, boolean zero) {
-        try {
-            BigDecimal amount = new BigDecimal(text.replace(",", ""));
-            if (Bank.reasonable(amount)) {
-                int sign = amount.setScale(currency.decimals(), RoundingMode.DOWN).signum();
-                if (sign > 0 || zero && sign == 0) {
-                    return amount;
-                }
+        BigDecimal amount = parse(text);
+        if (amount != null && Bank.reasonable(amount)) {
+            int sign = amount.setScale(currency.decimals(), RoundingMode.DOWN).signum();
+            if (sign > 0 || (zero && sign == 0)) {
+                return amount;
             }
-        } catch (NumberFormatException ignored) {
         }
         sender.sendMessage(ChatColor.RED + text + " isn't a valid amount");
         return null;
+    }
+
+    private static BigDecimal parse(String text) {
+        try {
+            return new BigDecimal(text.replace(",", ""));
+        } catch (NumberFormatException notANumber) {
+            return null;
+        }
     }
 
     private static List<String> matching(List<String> options, String typed) {
